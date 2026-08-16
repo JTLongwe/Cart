@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week Kitchen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#16241A; --deep:#1E3324; --edge:#2C4632;
+    --leaf:#6FBE4E; --maize:#E9B93F; --tomato:#CF4A2E;
+    --paper:#F1EBD8; --mute:#9CB3A0;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--ink); color:var(--paper);
+    font-family:'Work Sans',system-ui,sans-serif;
+    padding:28px 18px 70px; line-height:1.5;
+  }
+  .wrap { max-width:620px; margin:0 auto; }
+  h1 { font-family:'Anton',Impact,sans-serif; font-size:clamp(38px,11vw,60px);
+       line-height:.92; text-transform:uppercase; margin:0; font-weight:400; }
+  h1 .a { color:var(--leaf); } h1 .b { color:var(--maize); }
+  .sub { color:var(--mute); font-size:14px; margin:12px 0 0; max-width:420px; }
+  textarea {
+    width:100%; margin-top:22px; background:var(--deep); color:var(--paper);
+    border:1px solid var(--edge); border-radius:4px; padding:14px;
+    font:16px 'Work Sans',sans-serif; resize:vertical;
+  }
+  textarea:focus, button:focus-visible, a:focus-visible { outline:2px solid var(--maize); outline-offset:2px; }
+  .row { display:flex; align-items:center; gap:14px; margin-top:14px; flex-wrap:wrap; }
+  .eyebrow { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .night {
+    background:transparent; color:var(--paper); border:1px solid var(--edge);
+    padding:7px 15px; border-radius:3px; font:15px 'Work Sans',sans-serif; cursor:pointer;
+  }
+  .night[aria-pressed="true"] { background:var(--leaf); color:var(--ink); border-color:var(--leaf); font-weight:600; }
+  .go {
+    margin-left:auto; background:var(--maize); color:var(--ink); border:none;
+    padding:11px 24px; border-radius:3px; font:600 15px 'Work Sans',sans-serif; cursor:pointer;
+  }
+  select {
+    background:var(--deep); color:var(--paper); border:1px solid var(--edge);
+    padding:7px 10px; border-radius:3px; font:15px 'Work Sans',sans-serif; max-width:100%;
+  }
+  select:focus-visible { outline:2px solid var(--maize); outline-offset:2px; }
+  .go:disabled { background:var(--edge); color:var(--mute); cursor:default; }
+  .err { margin-top:20px; padding:14px; background:var(--deep);
+         border-left:3px solid var(--tomato); font-size:14px; }
+  .sect { font-size:11px; letter-spacing:.18em; text-transform:uppercase; margin:44px 0 8px; }
+  .meal { padding:16px 0; border-bottom:1px solid var(--edge); }
+  .meal-top { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+  .meal-name { font-family:'Anton',Impact,sans-serif; font-size:21px; text-transform:uppercase; font-weight:400; }
+  .mins { font-size:12px; color:var(--mute); white-space:nowrap; }
+  .note { font-size:14px; color:var(--mute); margin-top:5px; }
+  .tag { display:inline-block; margin-top:9px; font-size:10px; letter-spacing:.14em;
+         text-transform:uppercase; color:var(--maize); border:1px solid var(--maize);
+         padding:3px 8px; border-radius:2px; }
+  .plan { margin-top:26px; padding:18px; background:var(--deep);
+          border-left:3px solid var(--maize); font-size:15px; }
+  .item { display:flex; gap:12px; align-items:baseline; padding:10px 0; border-top:1px solid var(--edge); }
+  .qty { color:var(--mute); }
+  .cart {
+    display:block; margin-top:18px; padding:16px; text-align:center;
+    background:var(--leaf); color:var(--ink); border:none; border-radius:3px;
+    font:600 16px 'Work Sans',sans-serif; cursor:pointer; width:100%; text-decoration:none;
+  }
+  .cart:disabled { background:var(--edge); color:var(--mute); cursor:default; }
+  .store { font-family:'Anton',Impact,sans-serif; font-size:17px;
+           text-transform:uppercase; color:var(--tomato); font-weight:400; margin-top:38px; }
+  .addr { font-size:12px; color:var(--mute); margin:2px 0 10px; }
+  @media (prefers-reduced-motion:no-preference) { .go { transition:background .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="a">Week</span><br><span class="b">Kitchen</span></h1>
+  <p class="sub">Say what you feel like eating. Get a plan, and everything a grocery stocks loaded into one Instacart cart — no second step.</p>
+
+  <textarea id="ask" rows="3" placeholder="something with beans, and greens I can eat all week"></textarea>
+
+  <div class="row">
+    <span class="eyebrow">Nights</span>
+    <button class="night" data-n="3">3</button>
+    <button class="night" data-n="5" aria-pressed="true">5</button>
+    <button class="night" data-n="7">7</button>
+    <button class="go" id="go">Fill my cart</button>
+  </div>
+
+  <div class="row">
+    <label class="eyebrow" for="store">Store</label>
+    <select id="store"><option value="">Loading stores…</option></select>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+let nights = 5;
+const $ = s => document.querySelector(s);
+const out = $('#out');
+const store = $('#store');
+const esc = s => String(s ?? '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+document.querySelectorAll('.night').forEach(b => b.onclick = () => {
+  nights = +b.dataset.n;
+  document.querySelectorAll('.night').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+
+store.onchange = () => localStorage.setItem('retailer_key', store.value);
+
+// Which stores Instacart can shop near you. Picking one lands the cart straight
+// in that store instead of a store picker.
+(async function loadStores() {
+  const fallback = '<option value="">Let me pick on Instacart</option>';
+  try {
+    const r = await fetch('/api/retailers');
+    if (!r.ok) throw new Error('unavailable');
+    const { retailers = [], default_retailer_key } = await r.json();
+    const saved = localStorage.getItem('retailer_key') || default_retailer_key || '';
+    store.innerHTML = fallback + retailers.map(x =>
+      `<option value="${esc(x.retailer_key)}">${esc(x.name)}</option>`).join('');
+    if (saved && store.querySelector(`option[value="${CSS.escape(saved)}"]`)) store.value = saved;
+  } catch {
+    // Thin coverage or no key yet \u2014 the planner still works, you just pick the store yourself.
+    store.innerHTML = fallback;
+  }
+})();
+
+$('#go').onclick = async () => {
+  const ask = $('#ask').value.trim();
+  if (!ask) return;
+  $('#go').disabled = true;
+  $('#go').textContent = 'Thinking\u2026';
+  out.innerHTML = '';
+  try {
+    const r = await fetch('/api/shop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request: ask, nights, retailer_key: store.value || null })
+    });
+    if (!r.ok) throw new Error((await r.json()).detail || 'That didn\u2019t work');
+    render(await r.json());
+  } catch (e) {
+    out.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+  $('#go').disabled = false;
+  $('#go').textContent = 'Fill my cart';
+};
+
+function render(plan) {
+  let h = `<div class="sect" style="color:var(--leaf)">What you're cooking</div>`;
+  for (const m of plan.meals || []) {
+    h += `<div class="meal">
+      <div class="meal-top">
+        <span class="meal-name">${esc(m.name)}</span>
+        <span class="mins">${esc(m.minutes)} min</span>
+      </div>
+      <div class="note">${esc(m.note)}</div>
+      ${m.batch ? '<span class="tag">Batches well</span>' : ''}
+    </div>`;
+  }
+  if (plan.plan) h += `<div class="plan">${esc(plan.plan)}</div>`;
+
+  h += `<div class="sect" style="color:var(--maize)">In your cart</div>`;
+  for (const i of plan.line_items || []) {
+    h += `<div class="item"><div style="flex:1">${esc(i.display_text || i.name)}
+      <span class="qty">\u00b7 ${esc(i.quantity)} ${esc(i.unit)}</span></div></div>`;
+  }
+
+  if (plan.cart_url) {
+    h += `<a class="cart" href="${esc(plan.cart_url)}" target="_blank" rel="noopener">Open your cart \u2192</a>`;
+  } else {
+    h += `<div class="err">Cart didn\u2019t build: ${esc(plan.cart_error || 'unknown error')}.
+          The list above is still good \u2014 shop it by hand.</div>`;
+  }
+
+  if (plan.specialty?.length) {
+    h += `<div class="store">S. International Market</div>
+          <div class="addr">822 La Porte Rd \u00b7 open daily to 8pm \u00b7 shop this in person</div>`;
+    for (const s of plan.specialty) {
+      h += `<div class="item"><div style="flex:1">${esc(s.item)}
+        ${s.qty ? `<span class="qty">\u00b7 ${esc(s.qty)}</span>` : ''}
+        ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}</div></div>`;
+    }
+  }
+  out.innerHTML = h;
+}
+</script>
+</body>
+</html>
